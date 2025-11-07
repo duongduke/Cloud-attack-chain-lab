@@ -1,0 +1,87 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: cloud-security-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-security_lab}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./database/data.sql:/docker-entrypoint-initdb.d/02-data.sql
+    networks:
+      - security-lab-network
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: cloud-security-backend
+    ports:
+      - "5000:5000"
+    environment:
+      - DB_HOST=${DB_HOST:-mysql}
+      - DB_USER=${DB_USER:-root}
+      - DB_PASSWORD=${DB_PASSWORD:-root}
+      - DB_NAME=${DB_NAME:-security_lab}
+      - DB_PORT=3306
+      - NODE_ENV=${NODE_ENV:-development}
+    depends_on:
+      - mysql
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    networks:
+      - security-lab-network
+    restart: unless-stopped
+    privileged: true
+
+  frontend:
+    build: ./frontend
+    container_name: cloud-security-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=${REACT_APP_API_URL:-http://localhost:5000}
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    networks:
+      - security-lab-network
+    restart: unless-stopped
+
+  metadata-service:
+    image: nginx:alpine
+    container_name: cloud-security-metadata
+    ports:
+      - "8080:80"
+    volumes:
+      - ./metadata:/usr/share/nginx/html
+    networks:
+      - security-lab-network
+    restart: unless-stopped
+
+  vulnerable-service:
+    image: httpd:alpine
+    container_name: cloud-security-vulnerable
+    ports:
+      - "8081:80"
+    volumes:
+      - ./vulnerable:/usr/local/apache2/htdocs
+    networks:
+      - security-lab-network
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  security-lab-network:
+    driver: bridge
+

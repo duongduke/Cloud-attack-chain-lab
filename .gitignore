@@ -1,0 +1,103 @@
+# Node.js dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# Environment variables & secrets
+*.env
+.env.*
+!.env.example
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# Runtime data
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory
+coverage/
+*.lcov
+.nyc_output/
+
+# Optional npm cache
+.npm
+.eslintcache
+
+# Build outputs
+build/
+dist/
+.next/
+out/
+.nuxt/
+.vuepress/dist/
+
+# Cache
+.cache/
+.parcel-cache/
+.fusebox/
+
+# Backend uploads (may contain PoC files)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Frontend build
+frontend/build/
+frontend/dist/
+
+# Docker volumes
+mysql_data/
+*.sql.backup
+
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Database dumps
+*.sql.backup
+*.dump
+
+# Test files
+test-results/
+playwright-report/
+test-results.xml
+
+# other
+GITHUB_CHECKLIST.md
+SECURITY.md
+SETUP.md

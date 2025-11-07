@@ -1,0 +1,17 @@
+node_modules
+npm-debug.log
+yarn-error.log
+.env
+.env.*
+!.env.example
+logs
+*.log
+.cache
+tmp
+uploads/*
+!uploads/.gitkeep
+.git
+.gitignore
+README.md
+*.md
+
