@@ -6,6 +6,7 @@ const bodyParser = require('body-parser');
 const { exec } = require('child_process');
 const os = require('os');
 const path = require('path');
+const { URL } = require('url');
 
 // Load .env from root directory (cloud-security-lab/) or current directory
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
@@ -13,6 +14,16 @@ require('dotenv').config(); // Fallback to current directory .env if exists
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+// Metadata / SSRF config (giúp demo AWS-like SSRF với LocalStack EC2)
+const METADATA_REWRITE_ENABLED = process.env.METADATA_REWRITE_ENABLED !== 'false';
+const METADATA_PROXY_ORIGIN =
+  process.env.METADATA_PROXY_ORIGIN || 'http://metadata-service';
+const METADATA_HOSTNAMES = (process.env.METADATA_HOSTNAMES ||
+  '169.254.169.254,metadata,metadata.internal')
+  .split(',')
+  .map((h) => h.trim().toLowerCase())
+  .filter(Boolean);
 
 // Middleware
 app.use(cors());
@@ -65,15 +76,44 @@ connectDB();
 // 1. SSRF Vulnerability - Không validate URL
 app.get('/api/fetch', async (req, res) => {
   const { url } = req.query;
-  
+
   if (!url) {
     return res.status(400).json({ error: 'URL parameter is required' });
   }
 
-  console.log(`[SSRF] Attempting to fetch: ${url}`);
-  
+  let targetUrl = url;
+  let rewritten = false;
+
+  // Logic rewrite metadata → LocalStack / metadata-service
+  if (METADATA_REWRITE_ENABLED) {
+    try {
+      const parsed = new URL(url);
+      const hostname = parsed.hostname.toLowerCase();
+
+      if (METADATA_HOSTNAMES.includes(hostname)) {
+        const proxyOrigin = new URL(METADATA_PROXY_ORIGIN);
+
+        // Ghi log để học tập
+        console.log(
+          `[SSRF] Metadata host detected (${hostname}) -> rewriting to ${proxyOrigin.origin}`,
+        );
+
+        parsed.protocol = proxyOrigin.protocol;
+        parsed.hostname = proxyOrigin.hostname;
+        parsed.port = proxyOrigin.port;
+
+        targetUrl = parsed.toString();
+        rewritten = true;
+      }
+    } catch (e) {
+      console.log('[SSRF] Failed to parse URL for rewrite:', e.message);
+    }
+  }
+
+  console.log(`[SSRF] Attempting to fetch: ${url} (final: ${targetUrl})`);
+
   try {
-    const response = await fetch(url, {
+    const response = await fetch(targetUrl, {
       timeout: 5000,
       headers: {
         'User-Agent': 'Cloud-Security-Lab/1.0'
@@ -84,15 +124,19 @@ app.get('/api/fetch', async (req, res) => {
     
     res.json({
       url: url,
+      finalUrl: targetUrl,
+      rewritten: rewritten,
       status: response.status,
       data: data,
       headers: Object.fromEntries(response.headers.entries())
     });
   } catch (error) {
-    console.log(`[SSRF] Error fetching ${url}:`, error.message);
+    console.log(`[SSRF] Error fetching ${targetUrl}:`, error.message);
     res.status(500).json({ 
       error: error.message,
-      url: url 
+      url: url,
+      finalUrl: targetUrl,
+      rewritten: rewritten
     });
   }
 });

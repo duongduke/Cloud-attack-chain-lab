@@ -77,6 +77,19 @@ services:
       - security-lab-network
     restart: unless-stopped
 
+  localstack:
+    image: localstack/localstack:latest
+    container_name: cloud-security-localstack
+    ports:
+      - "4566:4566"
+    environment:
+      - LOCALSTACK_AUTH_TOKEN=${LOCALSTACK_AUTH_TOKEN}
+      - SERVICES=ec2,iam,sts,s3
+      - DEBUG=1
+    networks:
+      - security-lab-network
+    restart: unless-stopped
+
 volumes:
   mysql_data:
     driver: local
